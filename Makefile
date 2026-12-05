@@ -2,7 +2,7 @@ IMAGE := voiceguard:0.1.0
 # On Linux, write reports as the calling user. Harmless to omit elsewhere.
 USERFLAG := $(shell command -v id >/dev/null 2>&1 && echo --user $$(id -u):$$(id -g))
 
-.PHONY: run build test bench data ui
+.PHONY: run build test bench data ui embedder compare
 
 build:
 	docker build -t $(IMAGE) .
@@ -22,3 +22,9 @@ data:
 
 ui:
 	streamlit run ui/app.py
+
+embedder:
+	PYTHONPATH=src python -m voiceguard fetch-embedder
+
+compare: embedder
+	PYTHONPATH=src python -m voiceguard.compare

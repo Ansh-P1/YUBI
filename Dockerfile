@@ -13,6 +13,11 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --only-binary=:all: -r requirements.txt
 
+COPY src/voiceguard/__init__.py src/voiceguard/__init__.py
+COPY src/voiceguard/retrieval/__init__.py src/voiceguard/retrieval/embedder.py src/voiceguard/retrieval/
+# Pinned revision, verified by SHA-256. Cached unless the downloader changes.
+RUN python -c "from voiceguard.retrieval.embedder import default_dir, fetch; fetch(default_dir())"
+
 COPY src ./src
 COPY config.yaml .
 COPY data/sample ./data/sample
