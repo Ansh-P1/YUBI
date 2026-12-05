@@ -2,6 +2,7 @@
 
 import argparse
 import tempfile
+from functools import partial
 from pathlib import Path
 
 from . import datagen
@@ -31,6 +32,9 @@ def main(argv=None) -> int:
     run.add_argument("--model", type=Path, default=DEFAULT_MODEL)
     run.add_argument("--config", type=Path, default=Path("config.yaml"))
     run.add_argument("--workers", type=int, default=1)
+    run.add_argument("--judge", choices=("off", "live", "replay"), default="off",
+                     help="live sends redacted context to the Anthropic API and needs ANTHROPIC_API_KEY")
+    run.add_argument("--judge-cache", help="JSONL of stored decisions for --judge replay")
 
     fit = sub.add_parser("train", help="build the Tier 2 model")
     fit.add_argument("--out", type=Path, default=DEFAULT_MODEL)
@@ -53,6 +57,15 @@ def main(argv=None) -> int:
     if not args.model.is_file():
         build_model(args.model)
     router = Router.from_file(args.config) if args.config.is_file() else Router()
-    metrics = write_reports(audit_batch(args.input, args.model, router, args.workers), args.out)
+    factory = None
+    if args.judge != "off":
+        # Imported lazily so the default run never loads LangGraph (ADR-002).
+        from .judge.graph import build_judge
+
+        factory = partial(build_judge, args.judge, args.judge_cache)
+        if factory() is None:
+            print(f"judge '{args.judge}' unavailable: escalations will be marked NEEDS_REVIEW")
+    stream = audit_batch(args.input, args.model, router, args.workers, factory)
+    metrics = write_reports(stream, args.out)
     print(render_summary(metrics))
     return 0
