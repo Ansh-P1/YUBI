@@ -41,6 +41,10 @@ def main(argv=None) -> int:
     fit.add_argument("--n", type=int, default=4000)
     fit.add_argument("--seed", type=int, default=42)
 
+    bench = sub.add_parser("bench", help="measure accuracy, calibration, latency and throughput")
+    bench.add_argument("--out", type=Path, default=Path("docs/benchmark.md"))
+    bench.add_argument("--stress", type=int, default=100_000, help="stress batch size; 0 skips it")
+
     sub.add_parser("gen", help="generate synthetic calls (see gen --help)", add_help=False)
 
     args, rest = parser.parse_known_args(argv)
@@ -49,6 +53,11 @@ def main(argv=None) -> int:
         return 0
     if rest:
         parser.error(f"unrecognised arguments: {' '.join(rest)}")
+    if args.command == "bench":
+        from .bench import run as run_bench
+
+        run_bench(args.out, args.stress)
+        return 0
     if args.command == "train":
         build_model(args.out, args.n, args.seed)
         return 0
