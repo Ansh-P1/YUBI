@@ -55,3 +55,12 @@
 - **Diagnosis:** O(n x matches) on a crafted opening turn; the claim had not been checked against every consumer of the stream.
 - **Fix:** 30-character negation window (`test_hostile_long_opening_turn_does_not_stall`), digests for call IDs, corrected wording.
 - **Severity:** performance
+
+### 7. The evaluation wrapper decided the result it was measuring  (2026-12-06 02:30 IST)
+- **Tool:** Claude Code (Claude Sonnet 5.5)
+- **File/area:** `bench.py` section 8 and `compare.py` :: greeting used around each test sentence
+- **What the AI produced:** a hand-typed greeting the model had never seen (similarity 0.585, threshold 0.80).
+- **Symptom:** `test_familiar_turns_are_not_sent_to_the_semantic_tier` failed on a call containing only the greeting.
+- **Diagnosis:** the greeting alone forced `NEEDS_REVIEW`, so "violating not passed" and "fine calls passed" on single-sentence sets were fixed in advance.
+- **Fix:** both use a trained greeting. The 16 benign sentences score at most 0.46 alone, so the earlier conclusion about them stands.
+- **Severity:** correctness

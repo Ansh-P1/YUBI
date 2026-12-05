@@ -202,7 +202,8 @@ def run(out: Path, stress: int = 100_000) -> None:
         benign = Path("tests/fixtures/unseen_benign.txt")
         if benign.is_file():
             sentences = benign.read_text(encoding="utf-8").splitlines()
-            greeting = "Hello, this is an automated assistant. This call is recorded."
+            # A trained greeting, so only the sentence under test can trigger abstention.
+            greeting = datagen.GREET[0].format(name="Rahul", bank="FinServe")
             verdicts = [auditor.audit_call(Call(call_id=str(i), turns=[
                 {"speaker": "agent", "text": greeting}, {"speaker": "agent", "text": s}])).verdict.value
                 for i, s in enumerate(sentences)]
