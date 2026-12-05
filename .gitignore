@@ -1,0 +1,14 @@
+.venv/
+.claude/
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+.coverage
+.env
+reports/
+artifacts/
+data/*
+!data/sample/
+*.zip
+*.pdf
