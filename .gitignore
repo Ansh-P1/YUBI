@@ -12,3 +12,4 @@ data/*
 !data/sample/
 *.zip
 *.pdf
+DEFENSE_NOTES.md
