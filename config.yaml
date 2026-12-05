@@ -1,0 +1,12 @@
+# Router thresholds on calibrated probability. p >= hi: violation.
+# lo <= p < hi: escalate to Tier 3 (NEEDS_REVIEW when the judge is off). p < lo: clear.
+default:
+  lo: 0.15
+  hi: 0.70
+# A customer turn with injection markers lowers `lo` for the next agent turn.
+injection_lo_factor: 0.4
+per_type: {}
+# Abstention: an agent turn whose best cosine similarity to any training sentence
+# is below this goes to review. Chosen on validation data (seed 1234), where 0.1%
+# of in-distribution turns fall below it. Not tuned on test or OOD.
+novelty_min_similarity: 0.80
