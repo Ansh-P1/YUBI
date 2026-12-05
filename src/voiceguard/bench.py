@@ -131,7 +131,8 @@ def run(out: Path, stress: int = 100_000) -> None:
         lines += ["## 4. Latency per call, single process (ms)", ""]
         latency = summaries["test"]["latency_ms"]
         lines += table(["Stage", "p50", "p95", "p99"], [
-            [k, v["p50"], v["p95"], v["p99"]] for k, v in latency.items()])
+            ["escalation (judge off: fallback)" if k == "judge" else k, v["p50"], v["p95"], v["p99"]]
+            for k, v in latency.items()])
 
         examples = [agent_examples(c) for c in sets["test"][:300]]
         speed = {}
@@ -209,7 +210,17 @@ def run(out: Path, stress: int = 100_000) -> None:
             lines += table(["Hand-written benign sentences", "PASS", "NEEDS_REVIEW", "VIOLATION"], [[
                 len(sentences), *(verdicts.count(v) for v in ("PASS", "NEEDS_REVIEW", "VIOLATION"))]])
             lines += ["The generated `clean` calls reuse sentences seen in training, so their pass rate "
-                      "is optimistic. This table is the honest view for new wording.", ""]
+                      "is optimistic. This table is the honest view for new wording.", "",
+                      "### Abstention threshold trade-off (reported, not used for tuning)", ""]
+            rows = []
+            for threshold in (0.0, 0.4, 0.6, 0.8):
+                other = Auditor(model, Router(novelty_min_similarity=threshold))
+                passed = sum(other.audit_call(Call(call_id=str(i), turns=[
+                    {"speaker": "agent", "text": greeting}, {"speaker": "agent", "text": s}])).verdict
+                    is Verdict.PASS for i, s in enumerate(sentences))
+                ood = evaluate(other, sets["ood"]).summary()["splits"]["ood"]
+                rows.append([threshold, f"{passed}/{len(sentences)}", fmt(ood["violating_not_passed"])])
+            lines += table(["Min similarity", "Unseen benign passed", "OOD violating not passed"], rows)
 
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text("\n".join(lines), encoding="utf-8", newline="\n")
