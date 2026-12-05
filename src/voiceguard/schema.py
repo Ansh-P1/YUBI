@@ -40,6 +40,7 @@ class Call(BaseModel):
     language: Optional[str] = None
     turns: list[Turn]
     labels: Optional[list[Label]] = None
+    split: Optional[str] = None  # evaluation bookkeeping only; never read by detectors
 
 
 class Violation(BaseModel):
