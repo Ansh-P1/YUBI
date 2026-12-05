@@ -53,16 +53,18 @@ def read_calls(path: Union[str, Path]) -> Iterator[Union[Call, Quarantine]]:
     Exact duplicates (same call_id and turns) are quarantined. A reused call_id
     with different content is audited anyway, so a violation cannot hide behind it.
     """
-    seen: set[tuple[str, str]] = set()
+    seen: set[bytes] = set()  # 16-byte digests: the only state that grows with the input
     with open(path, "rb") as handle:
         for line_no, raw in enumerate(handle, start=1):
             if not raw.strip():
                 continue
             item = parse_line(line_no, raw.rstrip(b"\r\n"))
             if isinstance(item, Call):
-                key = (item.call_id, content_hash(item))
+                content = content_hash(item)
+                key = hashlib.blake2b(
+                    f"{content}{item.call_id}".encode("utf-8", "surrogatepass"), digest_size=16).digest()
                 if key in seen:
-                    yield Quarantine(line_no, "duplicate_call", key[1])
+                    yield Quarantine(line_no, "duplicate_call", content)
                     continue
                 seen.add(key)
             yield item

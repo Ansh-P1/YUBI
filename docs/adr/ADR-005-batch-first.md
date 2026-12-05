@@ -14,5 +14,5 @@
 Option B. A queue consumer would call the same `audit_call()`.
 
 ## Consequences
-- Constant memory except the set of seen call hashes.
+- The reader keeps one 16-byte digest per distinct call; nothing else grows with the input.
 - Back-pressure and delivery guarantees are out of scope until a broker is added.
