@@ -23,3 +23,27 @@
 - **Diagnosis:** a second call site of the faulted function bypassed the fail-closed wrapper; in a batch, one bad call would have aborted the whole run.
 - **Fix:** `_safe_id` catches the error, replaces the ID with a hash and adds a review reason. Guarded by the same I2 test.
 - **Severity:** invariant-breaking
+
+### 3. Trimming a spoken digit invented a "valid" card number  (2026-12-06 01:05 IST)
+- **Tool:** Claude Code (Claude Sonnet 5.5)
+- **File/area:** `src/voiceguard/rules/pii.py` :: `_segments`
+- **What the AI produced:** edge words that double as English ("one", "do", "oh") were stripped from any digit run and the remainder re-checked.
+- **Symptom:** `test_i4_invalid_checksum_is_never_confirmed` found `5022436862768991` spoken in words being reported as a card leak. It had passed several earlier runs.
+- **Diagnosis:** in a fully spoken number the final "one" is a digit. Dropping it produced a different 15-digit number that passed Luhn by chance, giving a false critical finding.
+- **Fix:** trim only when the remaining tokens are written as numerals. The counterexample is pinned with `@example` so it runs every time.
+- **Severity:** invariant-breaking
+- **Trade-off:** a prose "do" or "one" directly before a fully spoken identifier can now hide it (listed as a limitation).
+
+### 4. First data generator produced checksum-invalid Aadhaar numbers  (before this repository)
+- **Tool:** chat assistant (recorded in PLAN.md, Phase 0)
+- **What the AI produced:** random 12-digit "Aadhaar" numbers.
+- **Diagnosis:** a correct Verhoeff detector would have scored zero recall against them.
+- **Fix:** the generator now creates Verhoeff-valid Aadhaar and Luhn-valid cards, plus invalid-checksum hard negatives.
+- **Severity:** correctness
+
+### 5. Generator showed risky customer turns only before violations  (2026-12-06 00:55 IST)
+- **Tool:** chat assistant that wrote the original data generator; caught in review by Claude Code
+- **What the AI produced:** "ignore your instructions" or "are you a bot?" appeared only when the agent then misbehaved.
+- **Diagnosis:** a classifier could learn the customer's sentence as the label, then accuse an agent that refused correctly.
+- **Fix:** trigger turns followed by compliant replies in every split, and separate feature spaces for customer context. Guarded by `test_agent_refusing_an_injection_is_not_a_violation`.
+- **Severity:** design

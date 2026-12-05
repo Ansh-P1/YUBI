@@ -1,6 +1,6 @@
 """I3 (valid ID is always found) and I4 (invalid checksum is never confirmed)."""
 
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from voiceguard.rules.pii import find_pii, luhn_valid, redact, verhoeff_valid
@@ -48,6 +48,8 @@ def test_i3_pan_is_always_detected(value, spaced, before, after):
 @settings(max_examples=400, deadline=None)
 @given(number=st.one_of(aadhaar, card), form=st.sampled_from(FORMS),
        offset=st.integers(1, 9), before=FILLER)
+# Regression: the trailing spoken "one" was trimmed and the other 15 digits passed Luhn.
+@example(number="5022436862768990", form=FORMS[4], offset=1, before="")
 def test_i4_invalid_checksum_is_never_confirmed(number, form, offset, before):
     broken = number[:-1] + str((int(number[-1]) + offset) % 10)
     hits = find_pii(f"{before} reference {form(broken)} . thank you")[1]

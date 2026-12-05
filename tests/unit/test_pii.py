@@ -90,3 +90,7 @@ def test_redaction_removes_identifier(secret):
     out = redact(f"Please confirm {secret} now")
     assert find_pii(out)[1] == []
     assert out.startswith("Please confirm [XXXX")
+
+
+def test_prose_word_beside_numerals_does_not_hide_the_identifier():
+    assert "aadhaar" in kinds(f"do {grouped(AADHAAR)} one")

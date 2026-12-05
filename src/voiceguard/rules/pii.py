@@ -73,7 +73,10 @@ def _segments(text: str, run: list[Token]) -> list[list[Token]]:
             lo += 1
         while hi > lo and segment[hi - 1].ambiguous:
             hi -= 1
-        if (lo, hi) != (0, len(segment)) and lo < hi:
+        # Only treat an edge word as prose when what remains is written in numerals.
+        # In a fully spoken number, "one" is a digit and dropping it invents a new number.
+        numerals = all(t.text.isdigit() for t in segment[lo:hi])
+        if (lo, hi) != (0, len(segment)) and lo < hi and numerals:
             trimmed.append(segment[lo:hi])
     return candidates + trimmed
 
