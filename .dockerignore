@@ -1,0 +1,6 @@
+*
+!requirements.txt
+!config.yaml
+!src/
+!data/sample/
+**/__pycache__

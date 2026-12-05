@@ -1,0 +1,32 @@
+name: ci
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-python@v5.3.0
+        with:
+          python-version: "3.11.9"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest --cov=voiceguard --cov-report=term
+  one-command-run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - name: Build and run from a cold cache within 3 minutes, no network at run time
+        run: |
+          start=$(date +%s)
+          make run
+          elapsed=$(( $(date +%s) - start ))
+          echo "make run took ${elapsed}s"
+          test "$elapsed" -le 180
+          test -s reports/results.jsonl
+          test -s reports/summary.md
+          test -s reports/metrics.json
