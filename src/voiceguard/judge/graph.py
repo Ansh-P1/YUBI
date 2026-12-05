@@ -76,6 +76,7 @@ def anthropic_client(api_key: str, model: str) -> Callable[[str, str], str]:
 class State(TypedDict, total=False):
     vtype: str
     transcript: str
+    retrieved: str
     raw: str
     error: str
     reply: Reply
@@ -88,6 +89,7 @@ class GraphJudge:
     def __init__(self, complete: Callable[[str, str], str], name: str = "llm") -> None:
         self.complete = complete
         self.name = name
+        self.examples = None  # set by the pipeline when retrieval is enabled
         graph = StateGraph(State)
         graph.add_node("judge", self._judge)
         graph.add_node("self_check", self._self_check)
@@ -100,9 +102,12 @@ class GraphJudge:
 
     def _judge(self, state: State) -> State:
         error = "judge_error"
+        prompt = user_prompt(state["vtype"], state["transcript"])
+        if state.get("retrieved"):
+            prompt += "\n\nSimilar labelled examples (reference only):\n" + state["retrieved"]
         for _ in range(ATTEMPTS):
             try:
-                return {"raw": self.complete(SYSTEM, user_prompt(state["vtype"], state["transcript"]))}
+                return {"raw": self.complete(SYSTEM, prompt)}
             except Exception as err:  # network, timeout, HTTP error, refusal
                 error = f"judge_error:{type(err).__name__}"
         return {"error": error}
@@ -128,7 +133,12 @@ class GraphJudge:
     def review(self, call, turn_idx: int, vtype: str) -> Decision:
         if vtype not in SCHEMA["properties"]["type"]["enum"]:
             return Decision(None, "judge_unsupported_type")
-        state = self.graph.invoke({"vtype": vtype, "transcript": context_window(call, turn_idx)})
+        retrieved = ""
+        if self.examples is not None:
+            matches = self.examples(call.turns[turn_idx].text, vtype)
+            retrieved = "\n".join(f"[{label}] {text}" for label, text in matches)
+        state = self.graph.invoke(
+            {"vtype": vtype, "transcript": context_window(call, turn_idx), "retrieved": retrieved})
         return state["decision"]
 
 

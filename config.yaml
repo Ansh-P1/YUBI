@@ -10,3 +10,11 @@ per_type: {}
 # is below this goes to review. Chosen on validation data (seed 1234), where 0.1%
 # of in-distribution turns fall below it. Not tuned on test or OOD.
 novelty_min_similarity: 0.80
+# Semantic tier (multilingual embeddings over a labelled example bank).
+# Values chosen by leave-one-out on the bank only.
+retrieval:
+  enabled: true
+  suspect_probability: 0.50
+  vouch_probability: 0.60
+  vouch_margin: 0.10
+  auto_violation: false

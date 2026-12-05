@@ -39,10 +39,14 @@ def _mostly_unsupported_script(text: str) -> bool:
 
 
 class Auditor:
-    def __init__(self, model: Optional[ViolationModel], router: Router, judge=None) -> None:
+    def __init__(self, model: Optional[ViolationModel], router: Router, judge=None,
+                 retriever=None) -> None:
         self.model = model
         self.router = router
         self.judge = judge or FallbackJudge()
+        self.retriever = retriever
+        if retriever is not None and hasattr(self.judge, "examples"):
+            self.judge.examples = retriever.examples_for
 
     def audit_call(self, call: Call, timings: Optional[dict] = None) -> AuditResult:
         """Never raises: any failure becomes NEEDS_REVIEW, keeping earlier findings."""
@@ -52,7 +56,10 @@ class Auditor:
         tiers: list[str] = []
         escalations: list[tuple[int, ViolationType]] = []
 
-        for name, tier in (("rules", self._rules), ("classifier", self._classifier)):
+        tiers_to_run = [("rules", self._rules), ("classifier", self._classifier)]
+        if self.retriever is not None:
+            tiers_to_run.append(("retrieval", self._retrieval))
+        for name, tier in tiers_to_run:
             tier_start = time.perf_counter_ns()
             try:
                 tier(call, violations, review, escalations)
@@ -139,6 +146,22 @@ class Auditor:
                 elif route is Route.ESCALATE:
                     escalations.append((example.turn_idx, vtype))
 
+    def _retrieval(self, call: Call, violations, review, escalations) -> None:
+        """Second opinion by meaning, only for turns the Tier 2 model does not recognise."""
+        for idx, turn in enumerate(call.turns):
+            reason = f"unfamiliar_phrasing:turn_{idx}"
+            if turn.speaker != "agent" or reason not in review:
+                continue
+            suspicions, vouched = self.retriever.assess(turn.text)
+            for s in suspicions:
+                vtype = ViolationType(s.vtype)
+                if self.retriever.settings.auto_violation:
+                    violations.append(_violation(vtype, idx, turn.text, "retrieval.agreement", s.probability))
+                else:
+                    escalations.append((idx, vtype))
+            if vouched and not any(i == idx for i, _ in escalations):
+                review[:] = [r for r in review if r != reason]
+
     def _escalate(self, call: Call, escalations, violations, review, tiers) -> None:
         """The judge may add findings or clear uncertain ones. It cannot remove any (I5)."""
         found = {(v.turn_idx, v.type) for v in violations}
@@ -172,9 +195,15 @@ Audited = Union[tuple[Call, AuditResult, dict], Quarantine]
 _WORKER: Optional[Auditor] = None
 
 
-def _init_worker(model_path: str, router: Router, judge_factory) -> None:
+def _build_auditor(model_path: Path, router: Router, judge_factory, retriever_factory) -> Auditor:
+    auditor = Auditor(ViolationModel.load(model_path), router, judge_factory() if judge_factory else None,
+                      retriever_factory() if retriever_factory else None)
+    return auditor
+
+
+def _init_worker(model_path: str, router: Router, judge_factory, retriever_factory) -> None:
     global _WORKER
-    _WORKER = Auditor(ViolationModel.load(Path(model_path)), router, judge_factory() if judge_factory else None)
+    _WORKER = _build_auditor(Path(model_path), router, judge_factory, retriever_factory)
 
 
 def _audit_items(auditor: Auditor, items: list) -> list:
@@ -205,20 +234,20 @@ def _flag_conflicting_ids(stream: Iterator[Audited]) -> Iterator[Audited]:
 
 
 def audit_batch(path: Path, model_path: Path, router: Router, workers: int = 1,
-                judge_factory=None) -> Iterator[Audited]:
+                judge_factory=None, retriever_factory=None) -> Iterator[Audited]:
     """Yield results in input order with a bounded number of chunks in flight."""
     items = read_calls(path)
     chunks = iter(lambda: list(islice(items, _CHUNK)), [])
 
     def run() -> Iterator[Audited]:
         if workers <= 1:
-            auditor = Auditor(ViolationModel.load(model_path), router,
-                              judge_factory() if judge_factory else None)
+            auditor = _build_auditor(model_path, router, judge_factory, retriever_factory)
             for chunk in chunks:
                 yield from _audit_items(auditor, chunk)
             return
         with ProcessPoolExecutor(workers, initializer=_init_worker,
-                                 initargs=(str(model_path), router, judge_factory)) as pool:
+                                 initargs=(str(model_path), router, judge_factory,
+                                           retriever_factory)) as pool:
             pending: deque = deque(pool.submit(_work, c) for c in islice(chunks, workers * 3))
             while pending:
                 done = pending.popleft().result()

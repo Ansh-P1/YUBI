@@ -9,6 +9,8 @@ from . import datagen
 from .classifier.train import train
 from .pipeline import audit_batch
 from .report import render_summary, write_reports
+from .retrieval.embedder import default_dir, fetch
+from .retrieval.factory import build_retriever, load_settings
 from .router import Router
 
 DEFAULT_MODEL = Path("artifacts/model.pkl")
@@ -45,6 +47,8 @@ def main(argv=None) -> int:
     bench.add_argument("--out", type=Path, default=Path("docs/benchmark.md"))
     bench.add_argument("--stress", type=int, default=100_000, help="stress batch size; 0 skips it")
 
+    sub.add_parser("fetch-embedder", help="download and verify the pinned embedding model")
+
     sub.add_parser("gen", help="generate synthetic calls (see gen --help)", add_help=False)
 
     args, rest = parser.parse_known_args(argv)
@@ -57,6 +61,9 @@ def main(argv=None) -> int:
         from .bench import run as run_bench
 
         run_bench(args.out, args.stress)
+        return 0
+    if args.command == "fetch-embedder":
+        fetch(default_dir())
         return 0
     if args.command == "train":
         build_model(args.out, args.n, args.seed)
@@ -74,7 +81,11 @@ def main(argv=None) -> int:
         factory = partial(build_judge, args.judge, args.judge_cache)
         if factory() is None:
             print(f"judge '{args.judge}' unavailable: escalations will be marked NEEDS_REVIEW")
-    stream = audit_batch(args.input, args.model, router, args.workers, factory)
+    retriever_factory = None
+    settings = load_settings(args.config)
+    if settings is not None:
+        retriever_factory = partial(build_retriever, settings)
+    stream = audit_batch(args.input, args.model, router, args.workers, factory, retriever_factory)
     metrics = write_reports(stream, args.out)
     print(render_summary(metrics))
     return 0
