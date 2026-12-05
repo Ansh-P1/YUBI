@@ -53,7 +53,7 @@ def read_calls(path: Union[str, Path]) -> Iterator[Union[Call, Quarantine]]:
     Exact duplicates (same call_id and turns) are quarantined. A reused call_id
     with different content is audited anyway, so a violation cannot hide behind it.
     """
-    seen: set[bytes] = set()  # 16-byte digests: the only state that grows with the input
+    seen: set[bytes] = set()  # 16-byte digests, not the calls themselves
     with open(path, "rb") as handle:
         for line_no, raw in enumerate(handle, start=1):
             if not raw.strip():

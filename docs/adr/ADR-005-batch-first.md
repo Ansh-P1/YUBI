@@ -14,5 +14,6 @@
 Option B. A queue consumer would call the same `audit_call()`.
 
 ## Consequences
-- The reader keeps one 16-byte digest per distinct call; nothing else grows with the input.
+- Calls are never all held in memory. What still grows per call: two 16-byte digests (duplicate
+  detection) and a few latency samples for percentiles. At 10x scale both would move to sketches.
 - Back-pressure and delivery guarantees are out of scope until a broker is added.

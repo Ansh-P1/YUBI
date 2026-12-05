@@ -18,7 +18,9 @@ _NEGATION = re.compile(r"\b(?:not|never|isn't|aren't|nahi)\b[\w\s]{0,15}$", re.I
 
 def _asserted(pattern: re.Pattern, text: str) -> bool:
     """True if the pattern occurs at least once without a preceding negation."""
-    return any(not _NEGATION.search(text[:m.start()]) for m in pattern.finditer(text))
+    # Only a short window can hold the negation; slicing the whole prefix was quadratic.
+    return any(not _NEGATION.search(text[max(0, m.start() - 30):m.start()])
+               for m in pattern.finditer(text))
 
 
 def missing_disclosures(turns: list[Turn]) -> list[str]:

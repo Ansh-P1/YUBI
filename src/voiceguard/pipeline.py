@@ -193,13 +193,14 @@ def _work(items: list) -> list:
 
 
 def _flag_conflicting_ids(stream: Iterator[Audited]) -> Iterator[Audited]:
-    seen: set[str] = set()
+    seen: set[bytes] = set()
     for item in stream:
         if not isinstance(item, Quarantine):
             call, result, _ = item
-            if call.call_id in seen:
+            key = hashlib.blake2b(call.call_id.encode("utf-8", "surrogatepass"), digest_size=16).digest()
+            if key in seen:
                 result.flags.append("conflicting_duplicate_id")
-            seen.add(call.call_id)
+            seen.add(key)
         yield item
 
 

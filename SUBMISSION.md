@@ -27,7 +27,7 @@ CLI plus markdown/JSON reports. An optional Streamlit app offers a filterable re
 
 Formulation: multi-label detection over agent turns with three outcomes, where abstention is preferred to a false clear.
 
-- **Ingest:** streaming reader; one 16-byte digest per call for duplicates.
+- **Ingest:** streaming reader; only small digests and timings are retained per call.
 - **Rules:** Verhoeff (Aadhaar), Luhn (cards), PAN shape and account context over normalised ASR text (spoken and Hindi digits), plus opening disclosures.
 - **Classifier:** word and character TF-IDF with the previous customer turn in a separate space; one calibrated logistic regression per type. Coefficients are compiled into one matrix, 4.1× faster than scikit-learn with identical probabilities.
 - **Abstention:** low cosine similarity to every training sentence sends the turn to review.

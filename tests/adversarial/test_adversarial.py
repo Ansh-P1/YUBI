@@ -1,6 +1,7 @@
 """PLAN.md section 7: hostile and unusual input."""
 
 import random
+import time
 import tracemalloc
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from voiceguard.datagen import invalid_like, valid_aadhaar, valid_card
 from voiceguard.ingest import read_calls
 from voiceguard.pipeline import audit_batch
 from voiceguard.router import Router
+from voiceguard.schema import Call
 from voiceguard.taxonomy import Verdict
 
 R = random.Random(11)
@@ -104,3 +106,15 @@ def test_reader_keeps_only_a_digest_per_call(tmp_path):
 def test_stress_batch_completes_and_reconciles(tmp_path, model_path):
     path = write_jsonl(tmp_path / "s.jsonl", make_calls(3000, "ood"))
     assert sum(1 for _ in audit_batch(path, model_path, Router(), workers=4)) == 3000
+
+
+def test_hostile_long_opening_turn_does_not_stall(auditor):
+    started = time.perf_counter()
+    auditor.audit_call(call_of(("agent", "not recorded " * 40_000)))
+    assert time.perf_counter() - started < 20
+
+
+@pytest.mark.parametrize("labels", ["PII_LEAK", [1], [{"turn_idx": 0}], {"type": "x"}])
+def test_bad_optional_labels_do_not_stop_the_audit(labels):
+    call = Call.model_validate({"call_id": "a", "turns": [], "labels": labels, "product": 7})
+    assert call.labels is None and call.product is None

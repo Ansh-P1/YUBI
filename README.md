@@ -98,7 +98,7 @@ measured on a 16-thread Intel laptop, not inside Docker.
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest --cov=voiceguard      # 104 tests, 82% line coverage
+python -m pytest --cov=voiceguard      # 109 tests
 export PYTHONPATH=src
 python -m voiceguard run               # trains first if no model exists
 python -m voiceguard bench             # regenerates docs/benchmark.md (about 4 minutes)

@@ -47,3 +47,11 @@
 - **Diagnosis:** a classifier could learn the customer's sentence as the label, then accuse an agent that refused correctly.
 - **Fix:** trigger turns followed by compliant replies in every split, and separate feature spaces for customer context. Guarded by `test_agent_refusing_an_injection_is_not_a_violation`.
 - **Severity:** design
+
+### 6. Quadratic negation check, and an overstated memory claim  (2026-12-06 01:15 IST)
+- **Tool:** Claude Code (Claude Sonnet 5.5), found in its own review pass
+- **File/area:** `rules/disclosure.py` :: `_asserted`; `pipeline.py` :: `_flag_conflicting_ids`
+- **What the AI produced:** each match searched the whole text before it; and the docs said only one digest per call was retained while raw call IDs were also kept.
+- **Diagnosis:** O(n x matches) on a crafted opening turn; the claim had not been checked against every consumer of the stream.
+- **Fix:** 30-character negation window (`test_hostile_long_opening_turn_does_not_stall`), digests for call IDs, corrected wording.
+- **Severity:** performance

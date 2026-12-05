@@ -42,6 +42,20 @@ class Call(BaseModel):
     labels: Optional[list[Label]] = None
     split: Optional[str] = None  # evaluation bookkeeping only; never read by detectors
 
+    @field_validator("labels", mode="before")
+    @classmethod
+    def _drop_unusable_labels(cls, value):
+        """Labels are optional scoring data. Bad ones must not stop a call being audited."""
+        usable = isinstance(value, list) and all(
+            isinstance(v, dict) and isinstance(v.get("type"), str)
+            and isinstance(v.get("turn_idx", 0), int) for v in value)
+        return value if usable or (isinstance(value, list) and not value) else None
+
+    @field_validator("product", "language", "split", mode="before")
+    @classmethod
+    def _drop_non_text(cls, value):
+        return value if isinstance(value, str) else None
+
 
 class Violation(BaseModel):
     type: ViolationType
