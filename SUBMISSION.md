@@ -2,7 +2,7 @@
 
 Candidate Name: Ansh Ahuja
 Institution & Roll Identifier: VIT Bhopal | 23BAI11401
-GitHub Repository Link: https://github.com/Ansh-P1/YUBI
+GitHub Repository Link: https://github.com/Ansh-P1/YUBI-AuditVox
 Target Commit Hash: 929ae34f871c2d82307caadae8f7e2a549720cd6 (code freeze; one docs-only commit follows)
 
 ## 1. Problem Definition

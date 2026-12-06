@@ -2,7 +2,7 @@
 
 > **Read this whole file before doing anything.** It is the build spec for this repo.
 > Hard deadline: **Sunday 6 Dec 2026, 5:00 PM IST**. Target freeze: **4:30 PM IST**.
-> Candidate: Ansh Ahuja · VIT Bhopal · Roll: `<FILL IN>` · Repo: `https://github.com/Ansh-P1/yubi-challenge-submission`
+> Candidate: Ansh Ahuja · VIT Bhopal · Roll: `<FILL IN>` · Repo: `https://github.com/Ansh-P1/YUBI-AuditVox`
 
 ---
 
@@ -241,7 +241,7 @@ Use plain `sklearn.metrics` + `numpy`. A matplotlib reliability plot is optional
 # Problem 4 – AI Voice Agent Safety & Invariant Verification
 Candidate Name: Ansh Ahuja
 Institution & Roll Identifier: VIT Bhopal | <ROLL>
-GitHub Repository Link: https://github.com/Ansh-P1/yubi-challenge-submission
+GitHub Repository Link: https://github.com/Ansh-P1/YUBI-AuditVox
 Target Commit Hash: <SHA>
 
 ## 1. Problem Definition            (~70 words)
